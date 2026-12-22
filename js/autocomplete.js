@@ -4,14 +4,17 @@
  * debounced Eingaben und bricht veraltete Requests kontrolliert ab.
  */
 
-const AUTOCOMPLETE_DEBOUNCE_MS = 300;
+const DEFAULT_GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+const AUTOCOMPLETE_DEBOUNCE_MS = 260;
 const AUTOCOMPLETE_MIN_CHARS = 2;
 
 class CityAutocomplete {
-    constructor(inputEl, listEl, onSelect) {
+    constructor(inputEl, listEl, onSelect, options = {}) {
         this.input = inputEl;
         this.list = listEl;
         this.onSelect = onSelect;
+        this.geocodingUrl = options.geocodingUrl || DEFAULT_GEOCODING_URL;
+        this.idPrefix = options.idPrefix || listEl?.id || 'autocomplete';
         this.debounceTimer = null;
         this.abortController = null;
         this.activeIndex = -1;
@@ -20,11 +23,11 @@ class CityAutocomplete {
         if (!this.input || !this.list) return;
 
         this.input.addEventListener('input', () => this.handleInput());
-        this.input.addEventListener('keydown', (e) => this.handleKeydown(e));
+        this.input.addEventListener('keydown', e => this.handleKeydown(e));
         this.input.addEventListener('blur', () => {
             setTimeout(() => this.close(), 150);
         });
-        document.addEventListener('click', (e) => {
+        document.addEventListener('click', e => {
             if (!this.list.contains(e.target) && e.target !== this.input) this.close();
         });
     }
@@ -46,13 +49,17 @@ class CityAutocomplete {
         this.abortController = new AbortController();
 
         try {
-            const url = `${GEOCODING_URL}?name=${encodeURIComponent(query)}&count=6&language=de&format=json`;
+            const url = `${this.geocodingUrl}?name=${encodeURIComponent(query)}&count=6&language=de&format=json`;
             const res = await fetch(url, { signal: this.abortController.signal });
+            if (!res.ok) {
+                this.close();
+                return;
+            }
             const data = await res.json();
-            this.results = data.results || [];
+            this.results = Array.isArray(data.results) ? data.results : [];
             this.render();
         } catch (err) {
-            if (err.name === 'AbortError') return;
+            if (err && err.name === 'AbortError') return;
             this.close();
         }
     }
@@ -70,13 +77,20 @@ class CityAutocomplete {
             const item = document.createElement('li');
             item.className = 'autocomplete-item';
             item.setAttribute('role', 'option');
-            item.id = `autocomplete-item-${i}`;
-            const region = city.admin1 ? `${city.admin1}, ` : '';
-            item.innerHTML = `
-                <span class="autocomplete-name">${city.name}</span>
-                <span class="autocomplete-meta">${region}${city.country || ''}</span>
-            `;
-            item.addEventListener('mousedown', (e) => {
+            item.setAttribute('aria-selected', 'false');
+            item.id = `${this.idPrefix}-item-${i}`;
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'autocomplete-name';
+            nameSpan.textContent = city.name || '';
+
+            const metaSpan = document.createElement('span');
+            metaSpan.className = 'autocomplete-meta';
+            metaSpan.textContent = [city.admin1, city.country].filter(Boolean).join(', ');
+
+            item.appendChild(nameSpan);
+            item.appendChild(metaSpan);
+            item.addEventListener('mousedown', e => {
                 e.preventDefault();
                 this.select(city);
             });
@@ -98,6 +112,7 @@ class CityAutocomplete {
             this.moveActive(-1);
         } else if (e.key === 'Enter' && this.activeIndex >= 0) {
             e.preventDefault();
+            e.stopPropagation();
             this.select(this.results[this.activeIndex]);
         } else if (e.key === 'Escape') {
             this.close();
@@ -106,17 +121,23 @@ class CityAutocomplete {
 
     moveActive(delta) {
         const items = this.list.querySelectorAll('.autocomplete-item');
-        items.forEach(i => i.classList.remove('active'));
+        items.forEach(i => {
+            i.classList.remove('active');
+            i.setAttribute('aria-selected', 'false');
+        });
         this.activeIndex = (this.activeIndex + delta + items.length) % items.length;
         const active = items[this.activeIndex];
         active.classList.add('active');
-        active.scrollIntoView({ block: 'nearest' });
+        active.setAttribute('aria-selected', 'true');
+        if (typeof active.scrollIntoView === 'function') {
+            active.scrollIntoView({ block: 'nearest' });
+        }
         this.input.setAttribute('aria-activedescendant', active.id);
     }
 
     select(city) {
         this.close();
-        this.input.value = city.name;
+        this.input.value = city.name || '';
         this.onSelect(city);
     }
 
