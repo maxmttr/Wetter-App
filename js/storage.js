@@ -1,15 +1,16 @@
 /**
  * storage.js — LocalStorage-Persistenz für Wetter & Tagesplan
  * Verantwortlich für: Favoriten, zuletzt gesuchte Städte, zuletzt gewählte Stadt,
- * Wetterdaten-Cache mit Ablaufzeit.
+ * Temperatureinheit und Wetterdaten-Cache mit Ablaufzeit.
  * Reine Hilfsfunktionen, keine DOM-Zugriffe.
  */
 
 const STORAGE_KEYS = {
-    FAVORITES:     'wetterapp_favorites',
-    RECENT:        'wetterapp_recent',
-    LAST_CITY:     'wetterapp_last_city',
+    FAVORITES: 'wetterapp_favorites',
+    RECENT: 'wetterapp_recent',
+    LAST_CITY: 'wetterapp_last_city',
     WEATHER_CACHE: 'wetterapp_weather_cache',
+    UNIT: 'wetterapp_unit',
 };
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -43,8 +44,20 @@ function writeStorage(key, value) {
     }
 }
 
+function isValidCity(city) {
+    return (
+        city &&
+        typeof city === 'object' &&
+        typeof city.name === 'string' &&
+        city.name.trim().length > 0 &&
+        Number.isFinite(Number(city.latitude)) &&
+        Number.isFinite(Number(city.longitude))
+    );
+}
+
 function getFavorites() {
-    return readStorage(STORAGE_KEYS.FAVORITES, []);
+    const val = readStorage(STORAGE_KEYS.FAVORITES, []);
+    return Array.isArray(val) ? val.filter(isValidCity) : [];
 }
 
 function isFavorite(cityKeyValue) {
@@ -52,6 +65,7 @@ function isFavorite(cityKeyValue) {
 }
 
 function addFavorite(city) {
+    if (!isValidCity(city)) return getFavorites();
     const favs = getFavorites();
     const key = cityKey(city);
     if (favs.some(f => f.key === key)) return favs;
@@ -72,10 +86,12 @@ function toggleFavorite(city) {
 }
 
 function getRecentCities() {
-    return readStorage(STORAGE_KEYS.RECENT, []);
+    const val = readStorage(STORAGE_KEYS.RECENT, []);
+    return Array.isArray(val) ? val.filter(isValidCity) : [];
 }
 
 function addRecentCity(city) {
+    if (!isValidCity(city)) return getRecentCities();
     const key = cityKey(city);
     let recent = getRecentCities().filter(c => c.key !== key);
     recent.unshift({ ...city, key, searchedAt: Date.now() });
@@ -89,24 +105,39 @@ function clearRecentCities() {
 }
 
 function getLastCity() {
-    return readStorage(STORAGE_KEYS.LAST_CITY, null);
+    const val = readStorage(STORAGE_KEYS.LAST_CITY, null);
+    return isValidCity(val) ? val : null;
 }
 
 function setLastCity(city) {
+    if (!isValidCity(city)) return;
     writeStorage(STORAGE_KEYS.LAST_CITY, { ...city, key: cityKey(city) });
+}
+
+function getUnit() {
+    const raw = readStorage(STORAGE_KEYS.UNIT, 'celsius');
+    return raw === 'fahrenheit' ? 'fahrenheit' : 'celsius';
+}
+
+function setUnit(unit) {
+    const normalized = unit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
+    writeStorage(STORAGE_KEYS.UNIT, normalized);
+    return normalized;
 }
 
 function getCachedWeather(cityKeyValue) {
     const cache = readStorage(STORAGE_KEYS.WEATHER_CACHE, {});
+    if (!cache || typeof cache !== 'object') return null;
     const entry = cache[cityKeyValue];
-    if (!entry) return null;
+    if (!entry || !entry.data || typeof entry.timestamp !== 'number') return null;
     const age = Date.now() - entry.timestamp;
-    if (age > CACHE_TTL_MS) return null;
+    if (age > CACHE_TTL_MS || age < 0) return null;
     return { data: entry.data, timestamp: entry.timestamp, ageMs: age };
 }
 
 function setCachedWeather(cityKeyValue, data) {
-    const cache = readStorage(STORAGE_KEYS.WEATHER_CACHE, {});
+    const rawCache = readStorage(STORAGE_KEYS.WEATHER_CACHE, {});
+    const cache = rawCache && typeof rawCache === 'object' ? rawCache : {};
     cache[cityKeyValue] = { data, timestamp: Date.now() };
     const entries = Object.entries(cache);
     if (entries.length > 20) {
@@ -119,7 +150,8 @@ function setCachedWeather(cityKeyValue, data) {
 }
 
 function invalidateCachedWeather(cityKeyValue) {
-    const cache = readStorage(STORAGE_KEYS.WEATHER_CACHE, {});
+    const rawCache = readStorage(STORAGE_KEYS.WEATHER_CACHE, {});
+    const cache = rawCache && typeof rawCache === 'object' ? rawCache : {};
     delete cache[cityKeyValue];
     writeStorage(STORAGE_KEYS.WEATHER_CACHE, cache);
 }
@@ -145,10 +177,24 @@ function formatRelativeTime(timestamp) {
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
-        getFavorites, isFavorite, addFavorite, removeFavorite, toggleFavorite,
-        getRecentCities, addRecentCity, clearRecentCities,
-        getLastCity, setLastCity,
-        getCachedWeather, setCachedWeather, invalidateCachedWeather,
-        cityKey, formatRelativeTime, CACHE_TTL_MS, MAX_RECENT
+        getFavorites,
+        isFavorite,
+        addFavorite,
+        removeFavorite,
+        toggleFavorite,
+        getRecentCities,
+        addRecentCity,
+        clearRecentCities,
+        getLastCity,
+        setLastCity,
+        getUnit,
+        setUnit,
+        getCachedWeather,
+        setCachedWeather,
+        invalidateCachedWeather,
+        cityKey,
+        formatRelativeTime,
+        CACHE_TTL_MS,
+        MAX_RECENT,
     };
 }

@@ -1,236 +1,611 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wetter & Tagesplan App</title>
-    <meta name="description" content="Wetter & Tagesplan – Wettervorhersage, Stadtvergleich und personalisierte Tagesempfehlungen auf Basis von Open-Meteo.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
-</head>
-<body>
-    <div class="page-shell">
-        <div class="ambient ambient-1"></div>
-        <div class="ambient ambient-2"></div>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Wetter & Tagesplan App</title>
+        <meta
+            name="description"
+            content="Wetter & Tagesplan – Wettervorhersage, Stadtvergleich, UV-Index und personalisierte Tagesempfehlungen auf Basis von Open-Meteo."
+        />
+        <meta name="theme-color" content="#0f766e" />
+        <link
+            rel="icon"
+            type="image/svg+xml"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='14' fill='%23FFD600'/%3E%3Cg stroke='%23FFD600' stroke-width='4' stroke-linecap='round'%3E%3Cline x1='32' y1='6' x2='32' y2='14'/%3E%3Cline x1='32' y1='50' x2='32' y2='58'/%3E%3Cline x1='6' y1='32' x2='14' y2='32'/%3E%3Cline x1='50' y1='32' x2='58' y2='32'/%3E%3Cline x1='13.6' y1='13.6' x2='19.3' y2='19.3'/%3E%3Cline x1='44.7' y1='44.7' x2='50.4' y2='50.4'/%3E%3Cline x1='50.4' y1='13.6' x2='44.7' y2='19.3'/%3E%3Cline x1='19.3' y1='44.7' x2='13.6' y2='50.4'/%3E%3C/g%3E%3C/svg%3E"
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="css/style.css" />
+        <script
+            src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"
+            defer
+        ></script>
+        <script src="js/speed-insights.js" defer></script>
+    </head>
+    <body>
+        <div class="page-shell">
+            <div class="ambient ambient-1" aria-hidden="true"></div>
+            <div class="ambient ambient-2" aria-hidden="true"></div>
 
-        <main class="container">
-            <header class="hero-header">
-                <div class="brand-block">
-                    <span class="eyebrow">Live Weather Dashboard</span>
-                    <h1>Wetter & Tagesplan</h1>
-                    <p class="subtitle">Dein persönlicher Wetter-Assistent mit Vorhersage, Standortsuche und smarten Empfehlungen.</p>
-                </div>
-                <div class="hero-badge glass-panel">
-                    <span class="badge-dot"></span>
-                    <span>Echtzeitdaten mit Open-Meteo</span>
-                </div>
-            </header>
-
-            <section class="control-bar glass-panel" aria-label="Wettersuche">
-                <div class="search-box">
-                    <div class="search-input-wrap">
-                        <label for="cityInput" class="sr-only">Stadt eingeben</label>
-                        <input type="text" id="cityInput" placeholder="Stadt eingeben..." autocomplete="off"
-                               role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="autocompleteList">
-                        <ul id="autocompleteList" class="autocomplete-list hidden" role="listbox" aria-label="Stadtvorschläge"></ul>
+            <main class="container">
+                <header class="hero-header">
+                    <div class="brand-block">
+                        <span class="eyebrow">Live Weather Dashboard</span>
+                        <h1>Wetter &amp; Tagesplan</h1>
+                        <p class="subtitle">
+                            Dein persönlicher Wetter-Assistent mit Vorhersage, Standortsuche und
+                            smarten Empfehlungen.
+                        </p>
                     </div>
-                    <button id="searchBtn" class="btn btn-primary">Wetter abrufen</button>
-                    <button id="favoriteBtn" class="btn btn-ghost icon-btn" title="Zu Favoriten hinzufügen" aria-label="Zu Favoriten hinzufügen" aria-pressed="false">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6.7-4.35-9.3-8.2C1 10 1.7 6.3 5 4.9c2-.85 4 .05 5 1.8 1-1.75 3-2.65 5-1.8 3.3 1.4 4 5.1 2.3 7.9C18.7 16.65 12 21 12 21z"/></svg>
-                    </button>
-                    <button id="locationBtn" class="btn btn-ghost icon-btn" title="Meinen Standort verwenden" aria-label="Meinen Standort verwenden">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-                    </button>
-                    <button id="compareBtn" class="btn btn-ghost" title="Zwei Städte vergleichen" aria-label="Städte vergleichen">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/></svg>
-                        Vergleichen
-                    </button>
-                </div>
-                <div class="unit-toggle" aria-label="Temperatureinheit">
-                    <button id="celsiusBtn" class="unit-btn active" aria-pressed="true">°C</button>
-                    <button id="fahrenheitBtn" class="unit-btn" aria-pressed="false">°F</button>
-                </div>
-            </section>
+                    <div class="hero-badge glass-panel">
+                        <span class="badge-dot" aria-hidden="true"></span>
+                        <span>Echtzeitdaten mit Open-Meteo</span>
+                    </div>
+                </header>
 
-            <section class="quick-access glass-panel" aria-label="Favoriten und zuletzt gesuchte Städte">
-                <div class="quick-access-group">
-                    <span class="panel-label">Favoriten</span>
-                    <ul id="favoritesList" class="chip-list"></ul>
+                <section class="control-bar glass-panel" aria-label="Wettersuche">
+                    <div class="search-box">
+                        <div class="search-input-wrap">
+                            <label for="cityInput" class="sr-only">Stadt eingeben</label>
+                            <input
+                                type="text"
+                                id="cityInput"
+                                placeholder="Stadt eingeben..."
+                                autocomplete="off"
+                                role="combobox"
+                                aria-expanded="false"
+                                aria-autocomplete="list"
+                                aria-controls="autocompleteList"
+                            />
+                            <ul
+                                id="autocompleteList"
+                                class="autocomplete-list hidden"
+                                role="listbox"
+                                aria-label="Stadtvorschläge"
+                            ></ul>
+                        </div>
+                        <div class="search-actions">
+                            <button id="searchBtn" type="button" class="btn btn-primary">
+                                Wetter abrufen
+                            </button>
+                            <button
+                                id="favoriteBtn"
+                                type="button"
+                                class="btn btn-ghost icon-btn"
+                                title="Zu Favoriten hinzufügen"
+                                aria-label="Zu Favoriten hinzufügen"
+                                aria-pressed="false"
+                            >
+                                <svg
+                                    width="20"
+                                    height="20"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M12 21s-6.7-4.35-9.3-8.2C1 10 1.7 6.3 5 4.9c2-.85 4 .05 5 1.8 1-1.75 3-2.65 5-1.8 3.3 1.4 4 5.1 2.3 7.9C18.7 16.65 12 21 12 21z"
+                                    />
+                                </svg>
+                            </button>
+                            <button
+                                id="locationBtn"
+                                type="button"
+                                class="btn btn-ghost icon-btn"
+                                title="Meinen Standort verwenden"
+                                aria-label="Meinen Standort verwenden"
+                            >
+                                <svg
+                                    width="20"
+                                    height="20"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    aria-hidden="true"
+                                >
+                                    <circle cx="12" cy="12" r="3" />
+                                    <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+                                </svg>
+                            </button>
+                            <button
+                                id="compareBtn"
+                                type="button"
+                                class="btn btn-ghost compare-toggle-btn"
+                                title="Zwei Städte vergleichen"
+                                aria-label="Städte vergleichen"
+                                aria-expanded="false"
+                                aria-controls="compareSection"
+                            >
+                                <svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    aria-hidden="true"
+                                >
+                                    <rect x="3" y="3" width="7" height="18" rx="1" />
+                                    <rect x="14" y="3" width="7" height="18" rx="1" />
+                                </svg>
+                                <span>Vergleichen</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="unit-toggle" role="group" aria-label="Temperatureinheit">
+                        <button
+                            id="celsiusBtn"
+                            type="button"
+                            class="unit-btn active"
+                            aria-pressed="true"
+                        >
+                            °C
+                        </button>
+                        <button
+                            id="fahrenheitBtn"
+                            type="button"
+                            class="unit-btn"
+                            aria-pressed="false"
+                        >
+                            °F
+                        </button>
+                    </div>
+                </section>
+
+                <section
+                    class="quick-access glass-panel"
+                    aria-label="Favoriten und zuletzt gesuchte Städte"
+                >
+                    <div class="quick-access-group">
+                        <span class="panel-label">Favoriten</span>
+                        <ul id="favoritesList" class="chip-list"></ul>
+                    </div>
+                    <div class="quick-access-group">
+                        <div class="quick-access-label-row">
+                            <span class="panel-label">Zuletzt gesucht</span>
+                            <button
+                                id="clearRecentBtn"
+                                type="button"
+                                class="chip-clear-btn hidden"
+                                aria-label="Zuletzt gesuchte Städte leeren"
+                            >
+                                Leeren
+                            </button>
+                        </div>
+                        <ul id="recentList" class="chip-list"></ul>
+                    </div>
+                </section>
+
+                <section
+                    id="compareSection"
+                    class="compare-panel glass-panel hidden"
+                    aria-label="Städtevergleich"
+                >
+                    <div class="compare-header">
+                        <div>
+                            <span class="panel-label">Städte-Vergleich</span>
+                            <h3>Zwei Städte nebeneinander</h3>
+                        </div>
+                        <button
+                            id="compareCloseBtn"
+                            type="button"
+                            class="btn btn-ghost icon-btn icon-btn-sm"
+                            aria-label="Städtevergleich schließen"
+                            title="Schließen"
+                        >
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                aria-hidden="true"
+                            >
+                                <path d="M18 6L6 18M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="compare-search">
+                        <div class="search-input-wrap compare-input-wrap">
+                            <label for="compareInput" class="sr-only">Zweite Stadt eingeben</label>
+                            <input
+                                type="text"
+                                id="compareInput"
+                                placeholder="Zweite Stadt eingeben..."
+                                autocomplete="off"
+                                role="combobox"
+                                aria-expanded="false"
+                                aria-autocomplete="list"
+                                aria-controls="compareAutocompleteList"
+                            />
+                            <ul
+                                id="compareAutocompleteList"
+                                class="autocomplete-list hidden"
+                                role="listbox"
+                                aria-label="Vergleichsstadt-Vorschläge"
+                            ></ul>
+                        </div>
+                        <button id="compareSearchBtn" type="button" class="btn btn-primary">
+                            Vergleichen
+                        </button>
+                    </div>
+                    <div id="compareResult"></div>
+                    <div id="compareChartWrap" class="compare-chart-wrap hidden">
+                        <canvas
+                            id="compareChart"
+                            aria-label="Temperaturvergleich der nächsten 5 Tage"
+                            role="img"
+                        ></canvas>
+                    </div>
+                </section>
+
+                <div id="emptyState" class="empty-state glass-panel hidden">
+                    <svg
+                        width="48"
+                        height="48"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        aria-hidden="true"
+                    >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 3" />
+                    </svg>
+                    <h2>Noch kein Wetter geladen</h2>
+                    <p>
+                        Suche oben nach einer Stadt oder nutze deinen Standort, um mit deinem
+                        Tagesplan zu starten.
+                    </p>
                 </div>
-                <div class="quick-access-group">
-                    <span class="panel-label">Zuletzt gesucht</span>
-                    <ul id="recentList" class="chip-list"></ul>
+
+                <div id="skeleton" class="skeleton-wrap hidden" aria-hidden="true">
+                    <div class="skeleton-block skeleton-main"></div>
+                    <div class="skeleton-block skeleton-side"></div>
                 </div>
-            </section>
 
-            <section id="compareSection" class="compare-panel glass-panel hidden" aria-label="Städtevergleich">
-                <div class="compare-header">
-                    <span class="panel-label">Städte-Vergleich</span>
-                    <h3>Zwei Städte nebeneinander</h3>
+                <div
+                    id="loading"
+                    class="loading glass-panel hidden"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <div class="spinner"></div>
+                    <p>Wetterdaten werden geladen...</p>
                 </div>
-                <div class="compare-search">
-                    <input type="text" id="compareInput" placeholder="Zweite Stadt eingeben..." autocomplete="off">
-                    <button id="compareSearchBtn" class="btn btn-primary">Vergleichen</button>
+
+                <div id="errorMessage" class="error-message hidden" role="alert">
+                    <svg
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
+                        />
+                    </svg>
+                    <div class="error-copy">
+                        <span id="errorText">Fehler aufgetreten</span>
+                        <span id="errorSuggestion" class="error-suggestion hidden"></span>
+                        <button
+                            id="errorSuggestionBtn"
+                            type="button"
+                            class="error-suggestion-btn hidden"
+                        ></button>
+                    </div>
                 </div>
-                <div id="compareResult"></div>
-            </section>
 
-            <div id="emptyState" class="empty-state glass-panel hidden">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
-                </svg>
-                <h2>Noch kein Wetter geladen</h2>
-                <p>Suche oben nach einer Stadt oder nutze deinen Standort, um mit deinem Tagesplan zu starten.</p>
-            </div>
+                <section id="weatherSection" class="weather-section hidden">
+                    <div class="status-bar">
+                        <p id="updatedAt" class="updated-at" role="status" aria-live="polite"></p>
+                        <button
+                            id="refreshBtn"
+                            type="button"
+                            class="refresh-btn"
+                            title="Wetterdaten neu laden"
+                            aria-label="Wetterdaten neu laden"
+                        >
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                                <polyline points="21 3 21 9 15 9" />
+                            </svg>
+                            <span>Aktualisieren</span>
+                        </button>
+                    </div>
 
-            <div id="skeleton" class="skeleton-wrap hidden" aria-hidden="true">
-                <div class="skeleton-block skeleton-main"></div>
-                <div class="skeleton-block skeleton-side"></div>
-            </div>
-
-            <div id="loading" class="loading glass-panel hidden" role="status" aria-live="polite">
-                <div class="spinner"></div>
-                <p>Wetterdaten werden geladen...</p>
-            </div>
-
-            <div id="errorMessage" class="error-message hidden" role="alert">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-                <div class="error-copy">
-                    <span id="errorText">Fehler aufgetreten</span>
-                    <span id="errorSuggestion" class="error-suggestion hidden"></span>
-                </div>
-            </div>
-
-            <section id="weatherSection" class="weather-section hidden">
-                <p id="updatedAt" class="updated-at" role="status" aria-live="polite"></p>
-                <div class="weather-overview">
-                    <article class="current-weather glass-panel">
-                        <div class="weather-copy">
-                            <span class="panel-label">Aktuelles Wetter <span class="live-tag">Live</span></span>
-                            <div class="weather-main">
-                                <div class="weather-visual">
-                                    <div class="icon-wrap">
-                                        <img id="weatherIcon" src="" alt="Wetter-Icon" class="weather-icon">
+                    <div class="weather-overview">
+                        <article class="current-weather glass-panel">
+                            <div class="weather-copy">
+                                <span class="panel-label"
+                                    >Aktuelles Wetter <span class="live-tag">Live</span></span
+                                >
+                                <div class="weather-main">
+                                    <div class="weather-visual">
+                                        <div class="icon-wrap">
+                                            <div
+                                                id="weatherIcon"
+                                                class="weather-icon"
+                                                role="img"
+                                                aria-label="Wetter-Icon"
+                                            ></div>
+                                        </div>
+                                    </div>
+                                    <div class="weather-info">
+                                        <h2 id="cityName">--</h2>
+                                        <p id="weatherDate" class="date"></p>
+                                        <p id="temperature" class="temperature">--°</p>
+                                        <p id="weatherDescription" class="description">--</p>
                                     </div>
                                 </div>
-                                <div class="weather-info">
-                                    <h2 id="cityName">--</h2>
-                                    <p id="weatherDate" class="date"></p>
-                                    <p id="temperature" class="temperature">--°</p>
-                                    <p id="weatherDescription" class="description">--</p>
+                            </div>
+                            <div class="weather-details">
+                                <div class="detail-item">
+                                    <div class="detail-icon" aria-hidden="true">
+                                        <svg
+                                            width="22"
+                                            height="22"
+                                            viewBox="0 0 24 24"
+                                            fill="currentColor"
+                                        >
+                                            <path
+                                                d="M12 2c-5.33 4-8 7.5-8 11a8 8 0 0016 0c0-3.5-2.67-7-8-11zm0 18c-3.87 0-7-3.13-7-7 0-3.01 2.35-6.01 7-10.01 4.65 4 7 7 7 10.01 0 3.87-3.13 7-7 7z"
+                                            />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="label">Luftfeuchtigkeit</span
+                                        ><span id="humidity" class="value">--%</span>
+                                    </div>
                                 </div>
+                                <div class="detail-item">
+                                    <div class="detail-icon" aria-hidden="true">
+                                        <svg
+                                            width="22"
+                                            height="22"
+                                            viewBox="0 0 24 24"
+                                            fill="currentColor"
+                                        >
+                                            <path
+                                                d="M14.5 17c0 1.65-1.35 3-3 3s-3-1.35-3-3c0-1.65 1.35-3 3-3s3 1.35 3 3zm-3-15c-4.42 0-8 3.58-8 8 0 1.85.63 3.55 1.69 4.9l1.43-1.43C6.04 12.5 5.5 11.31 5.5 10c0-3.31 2.69-6 6-6s6 2.69 6 6c0 1.31-.54 2.5-1.38 3.38l1.43 1.43c.98-1.2 1.95-2.82 1.95-4.81 0-4.42-3.58-8-8-8z"
+                                            />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="label">Wind</span>
+                                        <span class="value">
+                                            <span id="wind">-- km/h</span>
+                                            <span id="windDirection" class="wind-dir-badge">–</span>
+                                        </span>
+                                        <span id="windGusts" class="detail-sub hidden"></span>
+                                    </div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-icon" aria-hidden="true">
+                                        <svg
+                                            width="22"
+                                            height="22"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        >
+                                            <path
+                                                d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"
+                                            />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="label">Gefühlt</span
+                                        ><span id="feelsLike" class="value">--°</span>
+                                    </div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-icon" aria-hidden="true">
+                                        <svg
+                                            width="22"
+                                            height="22"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                        >
+                                            <circle cx="12" cy="12" r="4" />
+                                            <path
+                                                d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"
+                                            />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="label">UV-Index</span>
+                                        <span class="value">
+                                            <span id="uvIndex">–</span>
+                                            <span id="uvBadge" class="uv-badge hidden"></span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-icon" aria-hidden="true">
+                                        <svg
+                                            width="22"
+                                            height="22"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        >
+                                            <circle cx="12" cy="12" r="4" />
+                                            <path
+                                                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+                                            />
+                                            <path d="M5 17h14" stroke-dasharray="2 2" />
+                                            <polyline points="8 13 12 9 16 13" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="label">Sonnenaufgang</span
+                                        ><span id="sunrise" class="value">--:--</span>
+                                    </div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-icon" aria-hidden="true">
+                                        <svg
+                                            width="22"
+                                            height="22"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        >
+                                            <circle cx="12" cy="12" r="4" />
+                                            <path
+                                                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+                                            />
+                                            <path d="M5 17h14" stroke-dasharray="2 2" />
+                                            <polyline points="8 11 12 15 16 11" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="label">Sonnenuntergang</span
+                                        ><span id="sunset" class="value">--:--</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+
+                        <aside class="weather-side">
+                            <div class="mini-card glass-panel">
+                                <span class="panel-label">Heute im Blick</span>
+                                <h3>Tagesübersicht</h3>
+                                <ul class="today-metrics">
+                                    <li>
+                                        <span>Max / Min</span
+                                        ><strong id="todayRange">-- / --</strong>
+                                    </li>
+                                    <li>
+                                        <span>Niederschlag</span><strong id="todayPrecip">–</strong>
+                                    </li>
+                                    <li>
+                                        <span>Tageslänge</span><strong id="todayDaylight">–</strong>
+                                    </li>
+                                    <li>
+                                        <span>Luftdruck</span><strong id="todayPressure">–</strong>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="mini-card glass-panel">
+                                <span class="panel-label">Tageshinweis</span>
+                                <h3 id="summaryHeadline">Wetterlage im Blick</h3>
+                                <p id="summaryText">
+                                    Suche eine Stadt, um Temperatur, Wind und Empfehlungen kompakt
+                                    im Überblick zu sehen.
+                                </p>
+                            </div>
+                        </aside>
+                    </div>
+
+                    <article class="hourly-panel glass-panel">
+                        <div class="section-heading">
+                            <div>
+                                <span class="panel-label"
+                                    >Nächste 24 Stunden
+                                    <span class="forecast-tag inline">Prognose</span></span
+                                >
+                                <h3>Stundenweise Vorhersage</h3>
                             </div>
                         </div>
-                        <div class="weather-details">
-                            <div class="detail-item">
-                                <div class="detail-icon">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-5.33 4-8 7.5-8 11a8 8 0 0016 0c0-3.5-2.67-7-8-11zm0 18c-3.87 0-7-3.13-7-7 0-3.01 2.35-6.01 7-10.01 4.65 4 7 7 7 10.01 0 3.87-3.13 7-7 7z"/></svg>
-                                </div>
-                                <div><span class="label">Luftfeuchtigkeit</span><span id="humidity" class="value">--%</span></div>
+                        <div id="hourlyList" class="hourly-list"></div>
+                    </article>
+
+                    <article class="chart-panel glass-panel">
+                        <div class="section-heading">
+                            <div>
+                                <span class="panel-label"
+                                    >5-Tage-Verlauf
+                                    <span class="forecast-tag inline">Prognose</span></span
+                                >
+                                <h3>Temperaturverlauf</h3>
                             </div>
-                            <div class="detail-item">
-                                <div class="detail-icon">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M14.5 17c0 1.65-1.35 3-3 3s-3-1.35-3-3c0-1.65 1.35-3 3-3s3 1.35 3 3zm-3-15c-4.42 0-8 3.58-8 8 0 1.85.63 3.55 1.69 4.9l1.43-1.43C6.04 12.5 5.5 11.31 5.5 10c0-3.31 2.69-6 6-6s6 2.69 6 6c0 1.31-.54 2.5-1.38 3.38l1.43 1.43c.98-1.2 1.95-2.82 1.95-4.81 0-4.42-3.58-8-8-8z"/></svg>
-                                </div>
+                        </div>
+                        <div class="chart-wrap">
+                            <canvas
+                                id="tempChart"
+                                aria-label="Temperaturverlauf der nächsten 5 Tage"
+                                role="img"
+                            ></canvas>
+                        </div>
+                    </article>
+
+                    <div class="content-grid">
+                        <article class="recommendations glass-panel">
+                            <div class="section-heading">
                                 <div>
-                                    <span class="label">Wind</span>
-                                    <span class="value">
-                                        <span id="wind">-- km/h</span>
-                                        <span id="windDirection" class="wind-dir-badge">–</span>
-                                    </span>
+                                    <span class="panel-label">Empfehlungen</span>
+                                    <h3>Tagesempfehlungen</h3>
                                 </div>
                             </div>
-                            <div class="detail-item">
-                                <div class="detail-icon">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
-                                </div>
-                                <div><span class="label">Gefühlt</span><span id="feelsLike" class="value">--°</span></div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="detail-icon">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-                                        <path d="M5 17h14" stroke-dasharray="2 2"/><polyline points="8 13 12 9 16 13"/>
-                                    </svg>
-                                </div>
-                                <div><span class="label">Sonnenaufgang</span><span id="sunrise" class="value">--:--</span></div>
-                            </div>
-                            <div class="detail-item">
-                                <div class="detail-icon">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-                                        <path d="M5 17h14" stroke-dasharray="2 2"/><polyline points="8 11 12 15 16 11"/>
-                                    </svg>
-                                </div>
-                                <div><span class="label">Sonnenuntergang</span><span id="sunset" class="value">--:--</span></div>
-                            </div>
-                        </div>
-                    </article>
+                            <div id="recommendationsList" class="recommendations-list"></div>
+                        </article>
 
-                    <aside class="weather-side">
-                        <div class="mini-card glass-panel">
-                            <span class="panel-label">Heute im Blick</span>
-                            <h3>Plan deinen Tag smarter</h3>
-                            <p>Nutze Temperatur, Wind und Wetterlage für Kleidung, Wege und Freizeit.</p>
-                        </div>
-                        <div class="mini-card glass-panel">
-                            <span class="panel-label">Tipp</span>
-                            <h3>Schneller Zugriff</h3>
-                            <p>Speichere Favoriten oder wähle eine zuletzt gesuchte Stadt für sofortige Ergebnisse ohne neue Anfrage.</p>
-                        </div>
-                    </aside>
-                </div>
-
-                <article class="hourly-panel glass-panel">
-                    <div class="section-heading">
-                        <div>
-                            <span class="panel-label">Heute stündlich <span class="forecast-tag inline">Prognose</span></span>
-                            <h3>Stundenweise Vorhersage</h3>
-                        </div>
+                        <article class="forecast glass-panel">
+                            <div class="section-heading">
+                                <div>
+                                    <span class="panel-label">Forecast</span>
+                                    <h3>5-Tage-Vorhersage</h3>
+                                </div>
+                            </div>
+                            <div id="forecastList" class="forecast-list"></div>
+                        </article>
                     </div>
-                    <div id="hourlyList" class="hourly-list"></div>
-                </article>
+                </section>
+            </main>
 
-                <article class="chart-panel glass-panel">
-                    <div class="section-heading">
-                        <div>
-                            <span class="panel-label">5-Tage-Verlauf <span class="forecast-tag inline">Prognose</span></span>
-                            <h3>Temperaturverlauf</h3>
-                        </div>
-                    </div>
-                    <div class="chart-wrap">
-                        <canvas id="tempChart" aria-label="Temperaturverlauf der nächsten 5 Tage" role="img"></canvas>
-                    </div>
-                </article>
+            <footer class="site-footer">
+                <p>
+                    Wetterdaten von
+                    <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"
+                        >Open-Meteo API</a
+                    >
+                    · Reverse-Geocoding via
+                    <a
+                        href="https://www.bigdatacloud.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >BigDataCloud</a
+                    >
+                </p>
+            </footer>
+        </div>
 
-                <div class="content-grid">
-                    <article class="recommendations glass-panel">
-                        <div class="section-heading">
-                            <div><span class="panel-label">Empfehlungen</span><h3>Tagesempfehlungen</h3></div>
-                        </div>
-                        <div id="recommendationsList" class="recommendations-list"></div>
-                    </article>
-
-                    <article class="forecast glass-panel">
-                        <div class="section-heading">
-                            <div><span class="panel-label">Forecast</span><h3>5-Tage-Vorhersage</h3></div>
-                        </div>
-                        <div id="forecastList" class="forecast-list"></div>
-                    </article>
-                </div>
-            </section>
-        </main>
-
-        <footer class="site-footer">
-            <p>Wetterdaten von <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo API</a></p>
-        </footer>
-    </div>
-
-    <script src="js/storage.js"></script>
-    <script src="js/autocomplete.js"></script>
-    <script src="js/app.js"></script>
-</body>
+        <script src="js/storage.js"></script>
+        <script src="js/autocomplete.js"></script>
+        <script src="js/app.js"></script>
+    </body>
 </html>

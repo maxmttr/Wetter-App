@@ -14,9 +14,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund || (echo "NPM INSTALL FAILED - dumping debug log" && cat /home/runner/.npm/_logs/*-debug-0.log 2>/dev/null || true; exit 1)
+        run: npm install --legacy-peer-deps --no-audit --no-fund
       - run: npm run lint
       - run: npm run format:check
 
@@ -27,9 +27,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund || (echo "NPM INSTALL FAILED - dumping debug log" && cat /home/runner/.npm/_logs/*-debug-0.log 2>/dev/null || true; exit 1)
+        run: npm install --legacy-peer-deps --no-audit --no-fund
       - run: npm test
 
   build-check:
@@ -43,6 +43,8 @@ jobs:
           node --check js/app.js
           node --check js/storage.js
           node --check js/autocomplete.js
+          node --check js/speed-insights.js
           test -f index.html
           test -f css/style.css
+          test -f vercel.json
           echo "Build-Check erfolgreich"
